@@ -251,4 +251,25 @@ original:
   jmp RESUME
 ]]
 
+-- processUnitMove, where a waiting unit's route end has turned unwalkable or out of its reach:
+-- mov word [edi+esi+0x8D4], 0x6E (10 bytes) fades it out. esi = UnitsState, edi = unit * 0x490,
+-- the same stack as the failed route search (RETRY). A job worker on another way than to its
+-- workplace takes that branch instead: it waits 40 ticks and tries again.
+templates.jobWait = [[
+  lea eax, [esi + edi + UNITS_FROM_STATE]
+  movzx ecx, word [eax + U_TYPE]
+  cmp ecx, TYPE_COUNT
+  jae fade
+  cmp byte [JOB_WORKERS + ecx], 0
+  je fade
+  cmp word [eax + U_STATE], STATE_BREAK
+  je fade
+  mov ecx, [eax + U_DEST_X]
+  cmp ecx, [eax + U_WORK]
+  jne RETRY
+fade:
+  mov word [eax + U_STATE], STATE_FADE
+  jmp RESUME
+]]
+
 return templates
