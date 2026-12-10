@@ -212,10 +212,11 @@ original:
 -- processUnitMove, where a walking unit's new route search (after its way was blocked) has
 -- failed: mov eax, [esp+0x14] / pop edi (5 bytes); the game then waits 40 ticks and tries
 -- again, for ever. esi = UnitsState, edi = unit * 0x490, [esp+0x1C] = unit.
--- A worker on its job that fails GIVE_UP times in a row for the same destination gets the
--- game's own answer for a worker that cannot reach where it works: it fades out (state
--- 0x6E) and the building takes on a new worker. Workers on a break are left to the break
--- hook, which sends them somewhere else.
+-- A worker on its way to its workplace that fails GIVE_UP times in a row gets the game's own
+-- answer for a worker that cannot reach where it works: it fades out (state 0x6E) and the
+-- building takes on a new worker. On other ways (goods to the armoury, a stockpile ...) the
+-- game's retry stays. Workers on a break are left to the break hook, which sends them
+-- somewhere else.
 templates.jobGiveUp = [[
   lea eax, [esi + edi + UNITS_FROM_STATE]
   movzx ecx, word [eax + U_TYPE]
@@ -225,6 +226,9 @@ templates.jobGiveUp = [[
   je original
   cmp word [eax + U_STATE], STATE_BREAK
   je original
+  mov ecx, [eax + U_DEST_X]
+  cmp ecx, [eax + U_WORK]
+  jne original
   mov ecx, [esp + 0x1C]
   cmp ecx, MAX_UNITS
   jae original

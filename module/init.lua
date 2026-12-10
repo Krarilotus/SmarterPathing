@@ -34,13 +34,14 @@
      ticks for ever, and the worker never goes back to work. Such a worker is stopped where
      it stands; it picks another building, or the game ends the break if its time is up.
 
-  5. Workers on their job don't get stuck either (workersJobsUnstuck). The same endless retry
-     happens on a job's way (to the workplace, a stockpile, the granary ...): processUnitMove
-     only checks the areas, which are rebuilt at most every 200 ticks and can say "reachable"
-     while the route search keeps failing. After GIVE_UP failed searches in a row for the
-     same destination, the worker gets the game's own answer for a worker that cannot reach
-     its work: it fades out (state 0x6E) and the building takes on a new worker, who sets
-     out from the campfire with fresh routes.
+  5. Workers on their way to work don't get stuck either (workersJobsUnstuck). The same
+     endless retry happens there: processUnitMove only checks the areas, which are rebuilt at
+     most every 200 ticks and can say "reachable" while the route search keeps failing. After
+     GIVE_UP failed searches in a row for the workplace, the worker gets the game's own answer
+     for a worker that cannot reach its work: it fades out (state 0x6E) and the building takes
+     on a new worker, who sets out from the campfire with fresh routes. Other ways (goods to
+     the armoury, a stockpile ...) keep the game's retry, so the worker waits until the way
+     opens.
 
   6. Failed routes don't rebuild the whole map every time (rebuildLimit). When
      traceAndCommitPathPlan cannot walk a found route back (a spot whose path links only go one
@@ -140,6 +141,7 @@ local WORKER_FIELDS = {
   U_IDLE = 0x30A, U_TARGET = 0x30E,     -- break ticks so far, and how long it may last
   U_DEST_NEEDED = 0x374,                -- 0 while walking to the break building
   U_RETRY = 0x3F4,                      -- ticks until a failed route is tried again
+  U_WORK = 0x33A,                       -- workplace tile (x, y), set when the worker is assigned
 }
 local U_IDLE = WORKER_FIELDS.U_IDLE
 
@@ -317,6 +319,8 @@ local function enable(self, config)
         U_STATE = U_STATE,
         U_TICKS = U_TICKS,
         U_DEST_TILE = WORKER_FIELDS.U_DEST_TILE,
+        U_DEST_X = U_DEST_X,
+        U_WORK = WORKER_FIELDS.U_WORK,
         TYPE_COUNT = TYPE_COUNT,
         JOB_WORKERS = jobWorkers,
         STATE_BREAK = STATE_BREAK,
